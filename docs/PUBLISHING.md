@@ -24,8 +24,13 @@ cargo test
 cargo fmt --all -- --check
 cargo clippy --all-targets -- -D warnings
 cargo clippy --target wasm32-wasip2 -- -D warnings
+cargo deny check
 scripts/package.sh
 ```
+
+Builds run on the toolchain pinned in `rust-toolchain.toml` (1.96.1). Package
+bytes depend on the compiler, so changing the pin is a release-affecting change:
+rebuild and cut a new version.
 
 ## Versioning
 
@@ -73,11 +78,11 @@ scripts/package.sh
 Produces:
 
 ```text
-dist/deepseek-search-0.1.0/
+dist/deepseek-search-0.1.1/
 ├── manifest.toml
 └── deepseek_search.wasm
-dist/deepseek-search-0.1.0.zip
-dist/deepseek-search-0.1.0.zip.sha256
+dist/deepseek-search-0.1.1.zip
+dist/deepseek-search-0.1.1.zip.sha256
 ```
 
 The zip contains the package at its root (no enclosing directory), which is the
@@ -121,8 +126,8 @@ how you support strict hosts and how you let an operator pin your exact key.
 3. Commit and tag `v<version>`:
 
    ```bash
-   git tag -s v0.1.0 -m "deepseek-search 0.1.0"
-   git push origin v0.1.0
+   git tag -s v0.1.1 -m "deepseek-search 0.1.1"
+   git push origin v0.1.1
    ```
 
 4. The [release workflow](../.github/workflows/release.yml) verifies the tag
@@ -159,11 +164,11 @@ with the plugin either way.
   "plugins": [
     {
       "name": "deepseek-search",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "description": "Web search through the DeepSeek Search API",
       "author": "nickludlam",
       "capabilities": ["tool"],
-      "url": "https://github.com/nickludlam/zeroclaw-deepseek-search/releases/download/v0.1.0/deepseek-search-0.1.0.zip",
+      "url": "https://github.com/nickludlam/zeroclaw-deepseek-search/releases/download/v0.1.1/deepseek-search-0.1.1.zip",
       "sha256": "<sha256 of the zip>"
     }
   ]

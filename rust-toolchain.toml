@@ -1,0 +1,10 @@
+# Pin the compiler that produces release artifacts. docs/PUBLISHING.md ties
+# package bytes to the compiler, so CI, release, and local builds must agree on
+# one toolchain. This is the toolchain the official ZeroClaw plugin CI uses
+# (zeroclaw-plugins `.github/workflows/validate.yml`); bump it and the
+# `RUST_TOOLCHAIN` env in the workflows together, in a reviewed change.
+[toolchain]
+channel = "1.96.1"
+components = ["rustfmt", "clippy"]
+targets = ["wasm32-wasip2"]
+profile = "minimal"

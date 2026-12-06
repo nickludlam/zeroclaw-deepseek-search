@@ -1,7 +1,10 @@
 [package]
 name = "deepseek-search"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
+# Floor imposed by the locked dependency graph (wit-bindgen 0.64 pulls the
+# wasmparser 0.264 chain). CI's `msrv` job proves it.
+rust-version = "1.88"
 license = "MIT"
 description = "ZeroClaw plugin: web search through the DeepSeek Search API"
 repository = "https://github.com/nickludlam/zeroclaw-deepseek-search"
@@ -21,9 +24,11 @@ serde_json = "1"
 
 [target.'cfg(target_family = "wasm")'.dependencies]
 # Blocking `wasi:http` for the component; omitted on the host so `cargo test`
-# never needs a wasm toolchain.
+# never needs a wasm toolchain. `waki 0.5.1` still pins `wit-bindgen ^0.34`, so
+# the build graph carries two wit-bindgen generations until upstream waki
+# releases on a newer one; see deny.toml.
 waki = "0.5.1"
-wit-bindgen = "0.51"
+wit-bindgen = "0.64"
 
 [profile.release]
 opt-level = "s"
@@ -32,4 +37,7 @@ strip = true
 codegen-units = 1
 
 # Standalone crate: built for wasm32-wasip2, not part of any host workspace.
+# Resolver 3 is the MSRV-aware resolver: with `rust-version` set, `cargo update`
+# and `cargo add` prefer dependency versions this crate can actually build.
 [workspace]
+resolver = "3"

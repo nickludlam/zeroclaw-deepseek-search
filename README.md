@@ -43,7 +43,7 @@ extracted page text. Queries pass DeepSeek's operators through untouched:
 From a release archive:
 
 ```bash
-version=0.1.0
+version=0.1.1
 curl -LO "https://github.com/nickludlam/zeroclaw-deepseek-search/releases/download/v${version}/deepseek-search-${version}.zip"
 unzip "deepseek-search-${version}.zip" -d "deepseek-search-${version}"
 zeroclaw plugin install "./deepseek-search-${version}"
@@ -53,7 +53,7 @@ From a checkout:
 
 ```bash
 scripts/package.sh
-zeroclaw plugin install ./dist/deepseek-search-0.1.0
+zeroclaw plugin install ./dist/deepseek-search-0.1.1
 ```
 
 If you publish it to a registry (the official one or your own `registry.json`,
@@ -149,6 +149,7 @@ cargo test                                              # host tests, no wasm ta
 cargo fmt --all -- --check
 cargo clippy --all-targets -- -D warnings
 cargo clippy --target wasm32-wasip2 -- -D warnings
+cargo deny check                                        # advisories, licenses, bans
 rustup target add wasm32-wasip2
 scripts/package.sh                                      # component + package + zip
 scripts/check-version.sh                                # Cargo.toml vs manifest.toml
@@ -157,6 +158,8 @@ scripts/check-version.sh                                # Cargo.toml vs manifest
 ```text
 .
 ├── Cargo.toml                  # standalone crate (cdylib + rlib)
+├── rust-toolchain.toml         # pinned compiler: release bytes depend on it
+├── deny.toml                   # advisory, license, and duplicate-version policy
 ├── manifest.toml               # release identity: capabilities, permissions, schema, egress
 ├── src/search.rs               # wire logic, host-tested
 ├── src/lib.rs                  # thin component shim

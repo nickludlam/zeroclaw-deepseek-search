@@ -4,20 +4,40 @@ on:
   push:
   pull_request:
 
+# A newer push or PR update supersedes an in-flight run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
+
+env:
+  # Release bytes depend on the compiler (docs/PUBLISHING.md), so CI, release,
+  # and local builds share one pinned toolchain. Keep this in sync with
+  # rust-toolchain.toml. Actions are pinned by commit SHA for the same reason:
+  # no floating tags can change what CI runs or builds.
+  RUST_TOOLCHAIN: 1.96.1
+  # Floor declared as `rust-version` in Cargo.toml.
+  RUST_MSRV: 1.88.0
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
 
 jobs:
   check:
     name: Test, lint, and package
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
           targets: wasm32-wasip2
           components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: Version parity
         run: scripts/check-version.sh
@@ -29,17 +49,77 @@ jobs:
         run: cargo fmt --all -- --check
 
       - name: Clippy (host)
-        run: cargo clippy --all-targets -- -D warnings
+        run: cargo clippy --locked --all-targets -- -D warnings
 
       - name: Clippy (component)
-        run: cargo clippy --target wasm32-wasip2 -- -D warnings
+        run: cargo clippy --locked --target wasm32-wasip2 -- -D warnings
 
       - name: Package
         run: scripts/package.sh
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: deepseek-search-package
           path: dist/
           if-no-files-found: error
           retention-days: 14
+
+  msrv:
+    name: MSRV build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: ${{ env.RUST_MSRV }}
+          targets: wasm32-wasip2
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      # Proves the `rust-version` floor in Cargo.toml is real for both the
+      # host-tested rlib and the wasm component.
+      - run: cargo test --locked
+      - run: cargo build --locked --release --target wasm32-wasip2
+
+  deny:
+    name: Advisories, licenses, bans
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # cargo-deny shells out to `cargo metadata`, so it needs the pinned
+      # toolchain; the binary itself is installed natively so it never depends
+      # on a floating Docker image.
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+
+      - name: Install cargo-deny
+        run: |
+          version=0.22.3
+          url="https://github.com/EmbarkStudios/cargo-deny/releases/download/${version}/cargo-deny-${version}-x86_64-unknown-linux-musl.tar.gz"
+          curl -sSfL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/cargo-deny.tgz" "$url"
+          echo "f035cdae94653ba549241b4ef9e442b35649e9f7f5c1ee462381571763a9ff8c  $RUNNER_TEMP/cargo-deny.tgz" \
+            | sha256sum -c -
+          tar zxf "$RUNNER_TEMP/cargo-deny.tgz" -C ~/.cargo/bin --strip-components=1
+
+      - name: cargo deny check
+        run: cargo deny check
+
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: moderate

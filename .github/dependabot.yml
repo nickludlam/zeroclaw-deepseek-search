@@ -1,13 +1,42 @@
 version: 2
 updates:
+  # The lockfile is what CI and releases build from, so keep it fresh weekly.
   - package-ecosystem: cargo
     directory: "/"
     schedule:
       interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/London
     open-pull-requests-limit: 5
+    labels: ["dependencies", "rust"]
+    commit-message:
+      prefix: deps
+    groups:
+      # Patch and minor bumps arrive as two reviewable PRs instead of five.
+      # Majors stay ungrouped: they need their own review and CHANGELOG entry.
+      cargo-patch:
+        applies-to: version-updates
+        update-types: ["patch"]
+      cargo-minor:
+        applies-to: version-updates
+        update-types: ["minor"]
 
+  # Actions are pinned by commit SHA, which is what lets Dependabot keep them
+  # current while the tag itself stays mutable.
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
-      interval: monthly
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/London
     open-pull-requests-limit: 5
+    labels: ["dependencies", "ci"]
+    commit-message:
+      prefix: ci
+    groups:
+      github-actions:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: ["minor", "patch"]

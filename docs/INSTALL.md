@@ -25,7 +25,7 @@ requests, and timeouts are not billed.
 ### From a release
 
 ```bash
-version=0.1.0
+version=0.1.1
 curl -LO "https://github.com/nickludlam/zeroclaw-deepseek-search/releases/download/v${version}/deepseek-search-${version}.zip"
 unzip "deepseek-search-${version}.zip" -d "deepseek-search-${version}"
 zeroclaw plugin install "./deepseek-search-${version}"
@@ -41,7 +41,7 @@ and requests `http_client`, seeds that row's `egress_hosts` with it.
 ```bash
 rustup target add wasm32-wasip2
 scripts/package.sh
-zeroclaw plugin install ./dist/deepseek-search-0.1.0
+zeroclaw plugin install ./dist/deepseek-search-0.1.1
 ```
 
 `scripts/package.sh` builds `wasm32-wasip2` and assembles the package
@@ -215,7 +215,7 @@ plugins directory), then install:
 
 ```bash
 mkdir -p ./data/pkg/deepseek-search
-tar -xzf ~/deepseek-search-0.1.0.tar.gz -C ./data/pkg/deepseek-search --strip-components=1
+tar -xzf ~/deepseek-search-0.1.1.tar.gz -C ./data/pkg/deepseek-search --strip-components=1
 docker compose exec zeroclaw zeroclaw plugin install /zeroclaw-data/pkg/deepseek-search
 ```
 

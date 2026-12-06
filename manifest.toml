@@ -4,7 +4,7 @@
 # reports. `wasm_path` is relative to this directory and names the component
 # produced by `cargo build --release --target wasm32-wasip2`.
 name = "deepseek-search"
-version = "0.1.0"
+version = "0.1.1"
 description = "Web search through the DeepSeek Search API (DeepSeek's own search engine)."
 wasm_path = "deepseek_search.wasm"
 capabilities = ["tool"]
